@@ -12,6 +12,7 @@
 
 // Central backend server IP and port
 // For local testing on Windows, use the server machine's IP (e.g., "192.168.1.10")
+//CHANGE THIS IP TO THE YOUR LAPTOP IPV4
 #define SERVER_HOST   "192.168.31.101"
 #define SERVER_PORT   8000
 

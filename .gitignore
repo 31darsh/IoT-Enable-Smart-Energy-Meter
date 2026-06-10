@@ -1,0 +1,30 @@
+# Python virtual environments and caches
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.venv/
+venv/
+ENV/
+software/.venv/
+
+# PlatformIO build directories and local configurations
+.pio/
+.pioenvs/
+.piolibdeps/
+.clang_complete
+.gcc-flags.json
+.mxproject
+firmware/.pio/
+
+# Databases and Excel logs
+software/data/energy_data.db
+software/data/energy_log.xlsx
+*.db
+*.xlsx
+
+# IDE configs and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

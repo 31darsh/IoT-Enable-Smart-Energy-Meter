@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GridSync | Advanced Smart Energy Meter</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Cache-busted CSS link to prevent browser cache issues -->
+    <link rel="stylesheet" href="style.css?v=2.6">
+</head>
+<body>
+
+    <!-- Default Login Screen overlay -->
+    <div id="login-screen" class="login-screen">
+        <div class="login-bg-glows">
+            <div class="login-glow-1"></div>
+            <div class="login-glow-2"></div>
+        </div>
+        <div class="login-box">
+            <div class="login-header">
+                <div class="login-logo">⚡</div>
+                <h2>GridSync Gateway</h2>
+                <p>Authorize access to IoT energy monitors</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="login-form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" required placeholder="Enter username">
+                </div>
+                <div class="login-form-group" style="margin-top: 1rem;">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password">
+                </div>
+                <div id="login-error" class="login-error-msg" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem;">Access Gateway</button>
+            </form>
+            <div class="login-footer">
+                <p>Default: admin / admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart IoT Boot Screen / Splash Screen -->
+    <div id="boot-screen" class="boot-screen" style="display: none;">
+        <div class="boot-container">
+            <div class="boot-logo">
+                <div class="logo-ring"></div>
+                <div class="logo-bolt">⚡</div>
+            </div>
+            <h1 class="boot-title">GridSync IoT</h1>
+            <p class="boot-subtitle">Smart Energy Meter Gateway</p>
+            <div class="boot-progress-container">
+                <div id="boot-progress-bar" class="boot-progress-bar"></div>
+            </div>
+            <div id="boot-status" class="boot-status">Establishing hardware link...</div>
+        </div>
+    </div>
+
+    <div class="glass-bg"></div>
+
+    <div class="app-layout" style="opacity: 0;">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-pulse"></div>
+                <span class="logo-text">GridSync</span>
+                <span class="logo-sub">IoT v2.6</span>
+                <!-- Mobile Menu Toggle Button (Visible only on Mobile) -->
+                <button class="mobile-toggle-btn" onclick="toggleSidebar(event)" aria-label="Toggle Mobile Menu">
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </button>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-target="view-dashboard">
+                    <span class="nav-icon">📊</span> Dashboard
+                </button>
+                <button class="nav-item" data-target="view-billing">
+                    <span class="nav-icon">💵</span> Cost & Billing
+                </button>
+                <button class="nav-item" data-target="view-control">
+                    <span class="nav-icon">🔌</span> Load Control
+                </button>
+                <button class="nav-item" data-target="view-emissions">
+                    <span class="nav-icon">🌱</span> Carbon Footprint
+                </button>
+                <button class="nav-item" data-target="view-simulation">
+                    <span class="nav-icon">🧪</span> Simulation Mode
+                </button>
+                <button class="nav-item" data-target="view-settings">
+                    <span class="nav-icon">⚙️</span> Settings & OTA
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="hardware-badge">
+                    <span class="badge-label">Device Status:</span>
+                    <span id="device-status" class="status-dot dot-offline"></span>
+                    <span id="device-status-text" class="status-txt">Offline</span>
+                </div>
+                <div class="hardware-badge">
+                    <span class="badge-label">Server Host:</span>
+                    <span id="server-status" class="status-dot dot-offline"></span>
+                    <span id="server-status-text" class="status-txt">Offline</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Top Header Bar (Desktop/Tablet) -->
+        <header class="top-header">
+            <button id="sidebar-toggle" class="sidebar-toggle-btn" onclick="toggleSidebar(event)" aria-label="Toggle Navigation Menu">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </button>
+            <div class="top-header-brand">
+                <span class="brand-bolt">⚡</span>
+                <span class="brand-text">GridSync</span>
+                <span class="brand-ver">v2.6</span>
+            </div>
+        </header>
+
+        <!-- Main Content Workspace -->
+        <main class="main-content">
+            <!-- Global Alarm Alert Bar -->
+            <div id="safety-alert-bar" class="safety-alert-bar" style="display: none;">
+                <div class="alert-content">
+                    <span class="alert-icon">⚠️</span>
+                    <span id="safety-alert-text">SAFETY WARNING: Overload limit tripped!</span>
+                </div>
+                <button class="alert-close-btn" onclick="dismissAlert()">Dismiss</button>
+            </div>
+
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="tab-view active">
+                <div class="view-header">
+                    <h2>Live Metrics Dashboard</h2>
+                    <p>Real-time electrical grid parameters and live trend charts.</p>
+                </div>
+
+                <div class="metrics-grid">
+                    <!-- Voltage Card -->
+                    <div class="metric-card card-voltage">
+                        <div class="card-glow"></div>
+                        <div class="card-header">
+                            <span class="card-title">Voltage RMS</span>
+                            <span class="card-icon">⚡</span>
+                        </div>
+                        <div class="card-body">
+                            <span id="live-voltage" class="card-value">0.0</span>
+                            <span class="card-unit">V</span>
+                        </div>
+                        <div class="card-footer text-blue">Target: 230V AC (50Hz)</div>
+                    </div>
+
+                    <!-- Current Card -->
+                    <div class="metric-card card-current">
+                        <div class="card-glow"></div>
+                        <div class="card-header">
+                            <span class="card-title">Current RMS</span>
+                            <span class="card-icon">🔌</span>
+                        </div>
+                        <div class="card-body">
+                            <span id="live-current" class="card-value">0.000</span>
+                            <span class="card-unit">A</span>
+                        </div>
+                        <div class="card-footer text-teal">Safe Limit: 5.00A</div>
+                    </div>
+
+                    <!-- Active Power -->
+                    <div class="metric-card card-power">
+                        <div class="card-glow"></div>
+                        <div class="card-header">
+                            <span class="card-title">Active Power</span>
+                            <span class="card-icon">🔥</span>
+                        </div>
+                        <div class="card-body">
+                            <span id="live-power" class="card-value">0.0</span>
+                            <span class="card-unit">W</span>
+                        </div>
+                        <div class="card-footer text-purple">Real Power Draw</div>
+                    </div>
+
+                    <!-- Cumulative Energy -->
+                    <div class="metric-card card-energy">
+                        <div class="card-glow"></div>
+                        <div class="card-header">
+                            <span class="card-title">Energy Consumed</span>
+                            <span class="card-icon">📊</span>
+                        </div>
+                        <div class="card-body">
+                            <span id="live-energy" class="card-value">0.0000</span>
+                            <span class="card-unit">kWh</span>
+                        </div>
+                        <div class="card-footer text-amber">EEPROM Saved</div>
+                    </div>
+                </div>
+
+                <!-- Secondary Parameters row -->
+                <div class="sub-metrics-row">
+                    <div class="sub-card">
+                        <span class="sub-label">Apparent Power</span>
+                        <span id="live-apparent" class="sub-value">0.0 VA</span>
+                    </div>
+                    <div class="sub-card">
+                        <span class="sub-label">Power Factor</span>
+                        <span id="live-pf" class="sub-value">1.00</span>
+                    </div>
+                    <div class="sub-card">
+                        <span class="sub-label">Grid Frequency</span>
+                        <span id="live-frequency" class="sub-value">0.00 Hz</span>
+                    </div>
+                    <div class="sub-card">
+                        <span class="sub-label">Grid Safety</span>
+                        <span id="live-protection" class="badge-status-ok">SECURE</span>
+                    </div>
+                </div>
+
+                <!-- Live Analysis Layout (Chart + Appliance Feed) -->
+                <div class="dashboard-details-layout">
+                    <!-- Left: Wave Analysis Chart -->
+                    <div class="panel-section b-col-8">
+                        <div class="panel-header">
+                            <h3>Real-Time Load Analysis Wave</h3>
+                            <p class="panel-subtitle">Voltage, current, and active wattage timeline</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="dashboardChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right: Active Appliance list -->
+                    <div class="panel-section b-col-4">
+                        <div class="panel-header">
+                            <h3>Active Appliance Estimator</h3>
+                            <p class="panel-subtitle">Real-time load signature disaggregation</p>
+                        </div>
+                        <div class="appliance-feed-list">
+                            <!-- Device 1 -->
+                            <div class="appliance-item" id="appliance-router">
+                                <div class="app-item-main">
+                                    <div class="app-icon-glow icon-cyan">🌐</div>
+                                    <div class="app-item-details">
+                                        <h4>Router & Smart Hub</h4>
+                                        <p class="app-desc">Standby core system</p>
+                                    </div>
+                                    <span class="badge-appliance badge-on" id="status-router">ACTIVE</span>
+                                </div>
+                                <div class="app-power-track">
+                                    <div class="app-power-bar bar-cyan" style="width: 100%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Device 2 -->
+                            <div class="appliance-item" id="appliance-lighting">
+                                <div class="app-item-main">
+                                    <div class="app-icon-glow icon-amber">💡</div>
+                                    <div class="app-item-details">
+                                        <h4>LED Lighting Array</h4>
+                                        <p class="app-desc">Room illumination</p>
+                                    </div>
+                                    <span class="badge-appliance badge-off" id="status-lighting">STANDBY</span>
+                                </div>
+                                <div class="app-power-track">
+                                    <div class="app-power-bar bar-amber" id="bar-lighting" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Device 3 -->
+                            <div class="appliance-item" id="appliance-fridge">
+                                <div class="app-item-main">
+                                    <div class="app-icon-glow icon-purple">📺</div>
+                                    <div class="app-item-details">
+                                        <h4>TV & Refrigerator</h4>
+                                        <p class="app-desc">Domestic appliances</p>
+                                    </div>
+                                    <span class="badge-appliance badge-off" id="status-fridge">OFF</span>
+                                </div>
+                                <div class="app-power-track">
+                                    <div class="app-power-bar bar-purple" id="bar-fridge" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Device 4 -->
+                            <div class="appliance-item" id="appliance-heavy">
+                                <div class="app-item-main">
+                                    <div class="app-icon-glow icon-rose">❄️</div>
+                                    <div class="app-item-details">
+                                        <h4>Heavy Load (AC/Geyser)</h4>
+                                        <p class="app-desc">Thermostatic system</p>
+                                    </div>
+                                    <span class="badge-appliance badge-off" id="status-heavy">OFF</span>
+                                </div>
+                                <div class="app-power-track">
+                                    <div class="app-power-bar bar-rose" id="bar-heavy" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: COST & BILLING -->
+            <div id="view-billing" class="tab-view">
+                <div class="view-header">
+                    <h2>Indian Slab Cost & Billing</h2>
+                    <p>Calculated using domestic energy slabs with local taxes and projections.</p>
+                </div>
+
+                <div class="billing-summary-grid">
+                    <!-- Current Cost Card -->
+                    <div class="billing-card border-purple">
+                        <span class="billing-label">Current Energy Cost</span>
+                        <div class="billing-value-wrapper">
+                            <span class="billing-currency">₹</span>
+                            <span id="bill-current-cost">0.00</span>
+                        </div>
+                        <p class="billing-desc">Includes 9% duty + ₹110 fixed charge</p>
+                    </div>
+
+                    <!-- Projected Monthly Cost -->
+                    <div class="billing-card border-blue">
+                        <span class="billing-label">Projected Monthly Bill</span>
+                        <div class="billing-value-wrapper text-blue">
+                            <span class="billing-currency">₹</span>
+                            <span id="bill-projected-cost">0.00</span>
+                        </div>
+                        <p class="billing-desc" id="bill-projection-formula">Based on run-rate: 0.0 kWh/h</p>
+                    </div>
+
+                    <!-- Target Budget Card -->
+                    <div class="billing-card border-amber">
+                        <span class="billing-label">Monthly Target Budget</span>
+                        <div class="billing-value-wrapper text-amber">
+                            <span class="billing-currency">₹</span>
+                            <span id="bill-target-display">1500</span>
+                        </div>
+                        <p class="billing-desc" id="bill-budget-remaining">Remaining: ₹1500.00</p>
+                    </div>
+                </div>
+
+                <div class="billing-details-layout">
+                    <!-- Clickable Budget/Usage Dial Gauge (Visual wow factor) -->
+                    <div class="panel-section b-col-4">
+                        <div class="panel-header">
+                            <h3 id="dial-title-mode">Budget Consumption Dial</h3>
+                            <p class="panel-subtitle" id="dial-subtitle-mode">Click dial to toggle: Budget / Usage</p>
+                        </div>
+                        <div class="dial-container clickable" onclick="toggleDialMode()">
+                            <svg class="dial-svg" viewBox="0 0 100 100">
+                                <circle class="dial-track" cx="50" cy="50" r="42" fill="none" stroke-width="6"/>
+                                <circle class="dial-fill" id="budget-dial-fill" cx="50" cy="50" r="42" fill="none" stroke-width="6" stroke-dasharray="264" stroke-dashoffset="264"/>
+                            </svg>
+                            <div class="dial-center">
+                                <span class="dial-percent" id="budget-dial-percent">0%</span>
+                                <span class="dial-label" id="budget-dial-label">Used</span>
+                            </div>
+                        </div>
+                        <div class="change-trend-box">
+                            <span class="trend-badge badge-increase">▲ 5.42%</span>
+                            <span class="trend-label">vs Last Month (May)</span>
+                        </div>
+                    </div>
+
+                    <!-- Donut Chart: Slab breakdown -->
+                    <div class="panel-section b-col-4">
+                        <div class="panel-header">
+                            <h3>Billing Slab Contribution</h3>
+                            <p class="panel-subtitle">Rupee allocation breakdown by tariff slab</p>
+                        </div>
+                        <div class="chart-wrapper-small">
+                            <canvas id="slabDonutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Slab Rates Guide -->
+                    <div class="panel-section b-col-4">
+                        <div class="panel-header">
+                            <h3>Tariff Slab Structure (BESCOM Std)</h3>
+                            <p class="panel-subtitle">Domestic single phase residential rates</p>
+                        </div>
+                        <table class="billing-table">
+                            <thead>
+                                <tr>
+                                    <th>Slab Range</th>
+                                    <th>Rate (per Unit)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="slab-row-1">
+                                    <td>0 - 50 Units</td>
+                                    <td>₹4.15</td>
+                                    <td><span id="slab-badge-1" class="badge-status-idle">Idle</span></td>
+                                </tr>
+                                <tr id="slab-row-2">
+                                    <td>51 - 100 Units</td>
+                                    <td>₹5.60</td>
+                                    <td><span id="slab-badge-2" class="badge-status-idle">Idle</span></td>
+                                </tr>
+                                <tr id="slab-row-3">
+                                    <td>101 - 200 Units</td>
+                                    <td>₹7.15</td>
+                                    <td><span id="slab-badge-3" class="badge-status-idle">Idle</span></td>
+                                </tr>
+                                <tr id="slab-row-4">
+                                    <td>Above 200 Units</td>
+                                    <td>₹8.20</td>
+                                    <td><span id="slab-badge-4" class="badge-status-idle">Idle</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: LOAD CONTROL -->
+            <div id="view-control" class="tab-view">
+                <div class="view-header">
+                    <h2>Physical Load Controls</h2>
+                    <p>Toggle active appliances and control relay disconnect switch and buzzer alarm.</p>
+                </div>
+
+                <div class="control-view-layout">
+                    <!-- Physical Switches -->
+                    <div class="panel-section b-col-5">
+                        <div class="panel-header">
+                            <h3>Relay & Alarm Controllers</h3>
+                        </div>
+                        
+                        <!-- Relay Switch Box -->
+                        <div class="control-box">
+                            <div class="control-box-header">
+                                <div>
+                                    <h4>Main Disconnect Relay</h4>
+                                    <p class="box-desc">Safely isolate power transmission to the load.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="relay-toggle-btn" onchange="toggleRelay(this)">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div id="relay-status-banner" class="status-banner banner-on">
+                                Relay Active: Load Receiving Power
+                            </div>
+                            <div class="relay-timer-box" style="margin-top: 0.8rem; text-align: center;">
+                                <span style="font-size: 0.8rem; color: var(--text-secondary);">Relay Active Runtime: </span>
+                                <strong id="relay-runtime-counter" style="font-family: 'Space Grotesk', monospace; color: var(--info-color); font-size: 0.95rem;">00h 00m 00s</strong>
+                            </div>
+                        </div>
+
+                        <!-- Buzzer Switch Box -->
+                        <div class="control-box">
+                            <div class="control-box-header">
+                                <div>
+                                    <h4>Alarm Buzzer Beep</h4>
+                                    <p class="box-desc">Manually trigger buzzer warning beep sequence.</p>
+                                </div>
+                                <button class="btn btn-primary" onclick="triggerBuzzer()">Trigger Beep</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Appliance Classification -->
+                    <div class="panel-section b-col-7">
+                        <div class="panel-header">
+                            <h3>Real-Time Appliance Disaggregation</h3>
+                            <p class="panel-subtitle">Estimated load categories by current active power signature</p>
+                        </div>
+                        
+                        <div class="chart-wrapper-small">
+                            <canvas id="loadCategoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: CARBON EMISSIONS -->
+            <div id="view-emissions" class="tab-view">
+                <div class="view-header">
+                    <h2>Carbon & Ecological Footprint</h2>
+                    <p>Ecosystem metrics tracking your electricity carbon cost.</p>
+                </div>
+
+                <div class="emissions-summary-grid">
+                    <!-- CO2 Generated -->
+                    <div class="emissions-card bg-rose">
+                        <span class="emissions-label">Carbon Footprint</span>
+                        <div class="emissions-val-wrapper">
+                            <span id="emissions-co2-val">0.000</span>
+                            <span class="emissions-unit">kg CO₂</span>
+                        </div>
+                        <p class="emissions-desc">Based on Indian grid: 0.82 kg/kWh</p>
+                    </div>
+
+                    <!-- Coal Equivalent -->
+                    <div class="emissions-card bg-slate">
+                        <span class="emissions-label">Equivalent Coal Burned</span>
+                        <div class="emissions-val-wrapper">
+                            <span id="emissions-coal-val">0.000</span>
+                            <span class="emissions-unit">kg Coal</span>
+                        </div>
+                        <p class="emissions-desc">Equivalent thermal coal power generation</p>
+                    </div>
+
+                    <!-- Tree Absorption Equivalent -->
+                    <div class="emissions-card bg-emerald">
+                        <span class="emissions-label">Tree Offsets Required</span>
+                        <div class="emissions-val-wrapper">
+                            <span id="emissions-tree-val">0.0</span>
+                            <span class="emissions-unit">Tree-Days</span>
+                        </div>
+                        <p class="emissions-desc">Offset time needed for 1 mature tree</p>
+                    </div>
+                </div>
+
+                <div class="emissions-details-layout">
+                    <!-- Emissions graph -->
+                    <div class="panel-section b-col-12">
+                        <div class="panel-header">
+                            <h3>Emissions Budget Tracker (Weekly Target: 20kg CO₂)</h3>
+                        </div>
+                        <div class="progress-bar-large-wrapper">
+                            <div class="progress-bar-large" id="co2-budget-progress"></div>
+                        </div>
+                        <div class="progress-labels">
+                            <span id="co2-progress-txt">0.0% of weekly target reached</span>
+                            <span>Target: 20 kg CO₂</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SIMULATION -->
+            <div id="view-simulation" class="tab-view">
+                <div class="view-header">
+                    <h2>Mock Telemetry Simulator</h2>
+                    <p>Activate simulator to manually push electrical parameters and test warnings offline.</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Simulator Activation Panel -->
+                    <div class="panel-section">
+                        <div class="panel-header">
+                            <h3>Mode Toggle</h3>
+                            <p class="panel-subtitle">Enable simulator to override real hardware</p>
+                        </div>
+                        
+                        <div class="control-box" style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem;">
+                            <div>
+                                <h4 style="margin: 0; font-size: 0.95rem;">Simulation Status</h4>
+                                <p class="box-desc" style="margin: 0.1rem 0 0 0; font-size: 0.75rem;">When ON, live sensors are discarded.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="simulation-toggle-btn" onchange="toggleSimulationMode(this)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div id="simulation-status-banner" class="status-banner banner-off" style="margin-top: 1rem;">
+                            Mode: ACTUAL (Streaming ESP32 Sensors)
+                        </div>
+                    </div>
+
+                    <!-- Simulator Inputs Form -->
+                    <div id="simulation-inputs-panel" class="panel-section" style="opacity: 0.4; pointer-events: none; transition: opacity 0.3s ease;">
+                        <div class="panel-header">
+                            <h3>Configure Simulated Telemetry</h3>
+                            <p class="panel-subtitle">Mock raw voltage and current waveforms</p>
+                        </div>
+                        
+                        <div class="slab-inputs">
+                            <div class="form-group">
+                                <label class="form-label" for="sim-voltage">Voltage (V AC)</label>
+                                <input class="form-input" type="number" id="sim-voltage" value="230.0" step="0.1" min="0" max="300" oninput="calculateSimulatedPower()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="sim-current">Current (Amps)</label>
+                                <input class="form-input" type="number" id="sim-current" value="0.550" step="0.001" min="0" max="10" oninput="calculateSimulatedPower()">
+                            </div>
+                        </div>
+
+                        <div class="slab-inputs" style="margin-top: 1rem;">
+                            <div class="form-group">
+                                <label class="form-label" for="sim-pf">Power Factor (PF)</label>
+                                <input class="form-input" type="number" id="sim-pf" value="0.95" step="0.01" min="0" max="1" oninput="calculateSimulatedPower()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="sim-frequency">Grid Frequency (Hz)</label>
+                                <input class="form-input" type="number" id="sim-frequency" value="50.00" step="0.01" min="40" max="60">
+                            </div>
+                        </div>
+
+                        <div class="slab-inputs" style="margin-top: 1rem;">
+                            <div class="form-group">
+                                <label class="form-label" for="sim-power">Active Power (W)</label>
+                                <input class="form-input" type="number" id="sim-power" value="120.2" readonly style="background: rgba(255,255,255,0.02); color: var(--text-secondary); cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="sim-energy">Mock Energy (kWh)</label>
+                                <input class="form-input" type="number" id="sim-energy" value="0.0010" step="0.0001" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SETTINGS & OTA -->
+            <div id="view-settings" class="tab-view">
+                <div class="view-header">
+                    <h2>Settings & Diagnostics</h2>
+                    <p>Configure pricing, download database logs, and deploy firmware updates.</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Tariff Slabs Form -->
+                    <div class="panel-section">
+                        <div class="panel-header">
+                            <h3>Billing Configuration</h3>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="settings-budget-input">Monthly Budget Target (₹)</label>
+                            <input class="form-input" type="number" id="settings-budget-input" value="1500" onchange="updateBudgetSetting(this)">
+                        </div>
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Slab Rates (₹ / kWh)</label>
+                            <div class="slab-inputs">
+                                <div>Slab 1 (0-50): <input class="form-input-inline" type="number" step="0.01" id="rate-slab-1" value="4.15" onchange="updateSlabRates()"></div>
+                                <div>Slab 2 (51-100): <input class="form-input-inline" type="number" step="0.01" id="rate-slab-2" value="5.60" onchange="updateSlabRates()"></div>
+                                <div>Slab 3 (101-200): <input class="form-input-inline" type="number" step="0.01" id="rate-slab-3" value="7.15" onchange="updateSlabRates()"></div>
+                                <div>Slab 4 (>200): <input class="form-input-inline" type="number" step="0.01" id="rate-slab-4" value="8.20" onchange="updateSlabRates()"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Excel DB download -->
+                    <div class="panel-section">
+                        <div class="panel-header">
+                            <h3>Database Log Management</h3>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            The meter streams telemetry to a buffered spreadsheet logger. Click below to download the compiled `.xlsx` Excel sheet.
+                        </p>
+                        <a href="/api/download" class="btn btn-success btn-block" style="text-align: center;">Download Excel Database</a>
+                    </div>
+
+                    <!-- OTA Update Panel -->
+                    <div class="panel-section col-span-2">
+                        <div class="panel-header">
+                            <h3>Firmware OTA Deployment Portal</h3>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            Deploy compiled binary updates (`firmware.bin`) directly to the active ESP32 device over the local network.
+                        </p>
+                        <form id="ota-upload-form" class="ota-form">
+                            <div class="file-drop-area">
+                                <span class="fake-btn">Choose firmware.bin</span>
+                                <span class="file-msg">or drag & drop here</span>
+                                <input class="file-input" type="file" id="ota-file-input" accept=".bin">
+                            </div>
+                            <button type="button" class="btn btn-danger btn-block" onclick="uploadOtaFirmware()">Deploy Update</button>
+                        </form>
+                        <div class="progress-container" id="ota-progress-container" style="display: none; margin-top: 1rem;">
+                            <div class="progress-bar-wrapper">
+                                <div class="progress-bar" id="ota-progress-bar"></div>
+                            </div>
+                            <span id="ota-progress-text">Uploading: 0%</span>
+                        </div>
+                        <div id="ota-status-message" class="ota-status-msg" style="margin-top: 0.5rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom: Data Database Logs (Visible on Dashboard and Billing tabs) -->
+            <section id="logs-panel" class="history-section">
+                <div class="panel-header flex-header">
+                    <div>
+                        <h2>Live Telemetry Database Logs</h2>
+                        <span class="panel-subtitle">Historical records synced from SQLite database</span>
+                    </div>
+                    <span class="log-indicator"><span class="pulse-icon"></span> Logging Active</span>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="data-log-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Voltage (V)</th>
+                                <th>Current (A)</th>
+                                <th>Active Power (W)</th>
+                                <th>Apparent (VA)</th>
+                                <th>PF</th>
+                                <th>Frequency (Hz)</th>
+                                <th>Energy (kWh)</th>
+                                <th>Relay</th>
+                                <th>Alert Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-log-tbody">
+                            <tr class="empty-row"><td colspan="10">No telemetry logged yet. Waiting for hardware...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Cache-busted Javascript link to prevent browser cache issues -->
+    <script src="app.js?v=2.6"></script>
+</body>
+</html>

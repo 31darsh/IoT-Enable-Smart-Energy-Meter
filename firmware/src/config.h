@@ -7,8 +7,8 @@
 // 1. Wi-Fi & Central Server Settings
 // ==========================================
 // Replace with your local Wi-Fi credentials
-#define WIFI_SSID     "DILEEPA"
-#define WIFI_PASSWORD "123456780"
+#define WIFI_SSID     "YOUR_SSID"
+#define WIFI_PASSWORD "YOUR_PASSWORD"
 
 // Central backend server IP and port
 // For local testing on Windows, use the server machine's IP (e.g., "192.168.1.10")
